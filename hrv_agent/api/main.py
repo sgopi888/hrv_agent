@@ -15,6 +15,7 @@ from datetime import datetime
 import json
 
 from hrv_agent.agent import HRVAgent
+from hrv_agent.core.parsers.parser_factory import ParserFactory
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -130,18 +131,26 @@ async def health_check():
 async def submit_analysis(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
+    device_type: str = "apple_watch",
     config: Optional[str] = None
 ):
     """
     Submit an HRV analysis job
     
     Args:
-        file: Apple Health export.zip file
+        file: Device export.zip file (Apple Health or Fitbit)
+        device_type: Device type ('apple_watch' or 'fitbit'), default: 'apple_watch'
         config: Optional JSON string with analysis configuration
         
     Returns:
         Dictionary with job_id and status
-    """
+    """ 
+    # Validate device type
+    if not ParserFactory.is_supported(device_type):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported device type: '{device_type}'. Supported: {ParserFactory.get_supported_devices()}"
+        )
     # Validate file
     if not file.filename.endswith('.zip'):
         raise HTTPException(status_code=400, detail="File must be a .zip file")
@@ -153,6 +162,11 @@ async def submit_analysis(
             analysis_config = json.loads(config)
         except json.JSONDecodeError:
             raise HTTPException(status_code=400, detail="Invalid JSON config")
+    
+    # Add device type to config
+    if 'device' not in analysis_config:
+        analysis_config['device'] = {}
+    analysis_config['device']['type'] = device_type
     
     # Generate job ID
     job_id = str(uuid.uuid4())

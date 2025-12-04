@@ -17,7 +17,7 @@ def main():
     parser.add_argument(
         'zip_file',
         type=str,
-        help='Path to Apple Health export.zip file'
+        help='Path to device export.zip file (Apple Health or Fitbit)'
     )
     
     parser.add_argument(
@@ -73,6 +73,14 @@ def main():
         help='Path to JSON config file'
     )
     
+    parser.add_argument(
+        '--device',
+        type=str,
+        default='apple_watch',
+        choices=['apple_watch', 'fitbit'],
+        help='Device type: apple_watch or fitbit (default: apple_watch)'
+    )
+    
     args = parser.parse_args()
     
     # Build configuration
@@ -81,6 +89,9 @@ def main():
             config = json.load(f)
     else:
         config = {
+            'device': {
+                'type': args.device
+            },
             'date_range': {
                 'start_date': args.start_date,
                 'end_date': args.end_date

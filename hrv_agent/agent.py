@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Dict, Optional
 from datetime import datetime
 
-from hrv_agent.core.data_parser import AppleHealthParser
+from hrv_agent.core.parsers.parser_factory import ParserFactory
 from hrv_agent.core.hrv_processor import HRVProcessor
 from hrv_agent.core.hrv_features import HRVFeatureExtractor
 from hrv_agent.core.weekly_analyzer import WeeklyAnalyzer
@@ -33,9 +33,9 @@ class HRVAgent:
         Initialize HRV Agent
         
         Args:
-            zip_path: Path to Apple Health export.zip file
+            zip_path: Path to device export.zip file
             output_dir: Directory for output files
-            config: Optional configuration dictionary
+            config: Optional configuration dictionary with device type
         """
         self.zip_path = zip_path
         self.output_dir = Path(output_dir)
@@ -65,8 +65,12 @@ class HRVAgent:
         if config:
             self._update_config(config)
         
-        # Initialize components
-        self.parser = AppleHealthParser(zip_path)
+        # Get device type from config (default to 'apple_watch' for backward compatibility)
+        device_type = self.config.get('device', {}).get('type', 'apple_watch')
+        
+        # Initialize parser using factory
+        self.parser = ParserFactory.create_parser(device_type, zip_path)
+        self.device_type = device_type
         self.processor = HRVProcessor(
             window_size_minutes=self.config['analysis_config']['window_size_minutes']
         )
@@ -111,14 +115,15 @@ class HRVAgent:
         
         return True
     
-    def parse_apple_health_data(self) -> pd.DataFrame:
+    def parse_device_data(self) -> pd.DataFrame:
         """
-        Parse Apple Health export and filter by date range
+        Parse device export data and filter by date range
         
         Returns:
             Filtered heart rate DataFrame
         """
-        print("Parsing Apple Health data...")
+        device_name = self.parser.get_device_name()
+        print(f"Parsing {device_name} data...")
         
         start_date = self.config['date_range']['start_date']
         end_date = self.config['date_range']['end_date']
@@ -290,7 +295,7 @@ class HRVAgent:
             print("✓ Input validation passed\n")
             
             # Parse data
-            self.parse_apple_health_data()
+            self.parse_device_data()
             print()
             
             # Compute HRV
