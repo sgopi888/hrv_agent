@@ -1,0 +1,18 @@
+{
+    "date_range": {
+        "start_date": "2024-11-01",
+        "end_date": "2024-12-01"
+    },
+    "output_options": {
+        "hrv_metrics_csv": true,
+        "hourly_patterns_csv": true,
+        "weekly_analysis": true,
+        "chakra_analysis": true,
+        "pdf_report": true
+    },
+    "analysis_config": {
+        "window_size_minutes": 15,
+        "remove_outliers": true,
+        "ectopic_detection": "malik"
+    }
+}
